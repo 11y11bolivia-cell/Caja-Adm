@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>11:11 — Control de Caja</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1c1c1c;
+    --border: #2a2a2a;
+    --border2: #333;
+    --gold: #c9a84c;
+    --gold-dim: #8a6f30;
+    --gold-bg: #1a1508;
+    --text: #f0ede8;
+    --text2: #888;
+    --text3: #555;
+    --green: #4caf7a;
+    --green-bg: #0a1f12;
+    --red: #e05555;
+    --red-bg: #1f0a0a;
+    --blue: #5599dd;
+    --blue-bg: #0a1220;
+    --amber: #e0a430;
+    --amber-bg: #1a1200;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-family: 'Space Mono', monospace; font-size: 20px; color: var(--gold); letter-spacing: 2px; }
+  .logo span { color: var(--text2); font-size: 11px; font-family: 'DM Sans', sans-serif; letter-spacing: 1px; display: block; margin-top: -2px; }
+  .status-pill {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    background: var(--green-bg); color: var(--green); border: 1px solid var(--green);
+    font-weight: 500;
+  }
+  .status-pill.closed { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+  .header-info { margin-top: 8px; display: flex; gap: 12px; font-size: 12px; color: var(--text2); }
+  .header-info span { font-weight: 500; color: var(--text); }
+
+  /* BOTTOM NAV */
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; padding: 10px 4px 8px; border: none; background: none;
+    color: var(--text3); font-size: 10px; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; transition: color 0.2s; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+  .nav-btn.active { color: var(--gold); }
+  .nav-btn.active svg { stroke: var(--gold); }
+
+  /* SECTIONS */
+  .section { display: none; padding: 16px; }
+  .section.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text2); font-weight: 600; margin-bottom: 14px;
+  }
+
+  /* PUNTO SELECTOR */
+  .punto-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  .punto-btn {
+    padding: 12px 8px; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    background: var(--surface2); color: var(--text2); font-size: 13px; font-weight: 500;
+    cursor: pointer; text-align: center; transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .punto-btn.active {
+    background: var(--gold-bg); color: var(--gold); border-color: var(--gold-dim);
+  }
+
+  /* FORM */
+  .form-group { margin-bottom: 12px; }
+  .form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%; padding: 11px 14px; background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text); font-size: 15px;
+    font-family: 'DM Sans', sans-serif; outline: none; transition: border 0.15s;
+  }
+  .form-input:focus { border-color: var(--gold-dim); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* BUTTONS */
+  .btn-primary {
+    width: 100%; padding: 14px; background: var(--gold); color: #0a0a0a;
+    border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary:active { opacity: 0.8; }
+  .btn-secondary {
+    padding: 10px 16px; background: var(--surface2); color: var(--text2);
+    border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+  }
+  .btn-secondary:active { background: var(--border); }
+  .btn-danger {
+    padding: 10px 16px; background: var(--red-bg); color: var(--red);
+    border: 1px solid var(--red); border-radius: var(--radius-sm); font-size: 13px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+  }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .metric {
+    background: var(--surface2); border-radius: var(--radius-sm); padding: 14px 12px;
+    border: 1px solid var(--border);
+  }
+  .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; letter-spacing: 0.5px; }
+  .metric-value { font-size: 22px; font-weight: 600; font-family: 'Space Mono', monospace; }
+  .metric-value.green { color: var(--green); }
+  .metric-value.red { color: var(--red); }
+  .metric-value.gold { color: var(--gold); }
+  .metric-value.blue { color: var(--blue); }
+
+  /* CATEGORY FILTER */
+  .cat-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: none; }
+  .cat-scroll::-webkit-scrollbar { display: none; }
+  .cat-chip {
+    padding: 7px 14px; border: 1px solid var(--border2); border-radius: 20px;
+    background: var(--surface2); color: var(--text2); font-size: 13px; white-space: nowrap;
+    cursor: pointer; flex-shrink: 0; transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+  }
+  .cat-chip.active { background: var(--gold-bg); color: var(--gold); border-color: var(--gold-dim); }
+
+  /* PRODUCT ROWS */
+  .product-row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .product-row:last-child { border-bottom: none; }
+  .product-name { flex: 1; font-size: 14px; color: var(--text); }
+  .product-price { font-size: 13px; color: var(--text2); min-width: 42px; text-align: right; }
+  .qty-control { display: flex; align-items: center; gap: 8px; }
+  .qty-btn {
+    width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border2);
+    background: var(--surface2); color: var(--text); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; line-height: 1;
+    font-family: monospace; transition: all 0.1s; flex-shrink: 0;
+  }
+  .qty-btn:active { background: var(--border); transform: scale(0.92); }
+  .qty-num { font-size: 15px; font-weight: 600; min-width: 22px; text-align: center; font-family: 'Space Mono', monospace; }
+  .product-subtotal { font-size: 13px; font-weight: 600; color: var(--gold); min-width: 44px; text-align: right; font-family: 'Space Mono', monospace; }
+
+  /* ORDER SUMMARY */
+  .order-line { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .order-line:last-child { border-bottom: none; }
+  .order-total { display: flex; justify-content: space-between; padding: 12px 0 8px; font-size: 18px; font-weight: 600; border-top: 1px solid var(--border2); margin-top: 4px; }
+  .order-total span:last-child { font-family: 'Space Mono', monospace; color: var(--gold); }
+
+  /* PAYMENT METHODS */
+  .pay-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .pay-card { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 10px 8px; text-align: center; }
+  .pay-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; display: block; }
+  .pay-input { width: 100%; background: none; border: none; color: var(--text); font-size: 16px; font-weight: 600; text-align: center; font-family: 'Space Mono', monospace; outline: none; }
+
+  /* CHANGE DISPLAY */
+  .change-bar {
+    padding: 10px 14px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500;
+    text-align: center; margin-top: 10px;
+  }
+  .change-bar.ok { background: var(--green-bg); color: var(--green); }
+  .change-bar.falta { background: var(--red-bg); color: var(--red); }
+  .change-bar.sobra { background: var(--amber-bg); color: var(--amber); }
+
+  /* EGRESO LIST */
+  .egreso-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .egreso-item:last-child { border-bottom: none; }
+  .egreso-cat { font-size: 13px; font-weight: 500; }
+  .egreso-desc { font-size: 12px; color: var(--text2); }
+
+  /* BADGES */
+  .badge { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 500; }
+  .badge-ef { background: var(--green-bg); color: var(--green); }
+  .badge-qr { background: var(--blue-bg); color: var(--blue); }
+  .badge-tj { background: var(--amber-bg); color: var(--amber); }
+
+  /* HISTORY TABLE */
+  .hist-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .hist-hora { font-size: 12px; color: var(--text2); font-family: 'Space Mono', monospace; }
+  .hist-total { font-size: 16px; font-weight: 700; color: var(--gold); font-family: 'Space Mono', monospace; }
+  .hist-items { font-size: 12px; color: var(--text2); }
+  .hist-badges { margin-top: 5px; display: flex; gap: 5px; }
+
+  /* CIERRE */
+  .cierre-row { display: flex; justify-content: space-between; padding: 9px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .cierre-row:last-child { border-bottom: none; }
+  .cierre-total { display: flex; justify-content: space-between; padding: 12px 0; font-size: 16px; font-weight: 600; border-top: 1px solid var(--border2); }
+
+  /* ALERT */
+  .alert { padding: 11px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 12px; }
+  .alert-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bg); }
+  .alert-success { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bg); }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 32px 16px; color: var(--text3); font-size: 14px; }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--green); color: #0a0a0a; padding: 11px 20px; border-radius: 30px;
+    font-size: 14px; font-weight: 600; opacity: 0; transition: all 0.3s; z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--red); color: #fff; }
+
+  select.form-input { appearance: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">11:11 <span>SPECIALTY COFFEE</span></div>
+    <div class="status-pill closed" id="status-pill">SIN ABRIR</div>
+  </div>
+  <div class="header-info">
+    <div id="header-fecha">—</div>
+    <div>Punto: <span id="header-punto">—</span></div>
+    <div>Resp: <span id="header-resp">—</span></div>
+  </div>
+</div>
+
+<!-- APERTURA -->
+<div class="section active" id="sec-apertura">
+  <div class="card">
+    <div class="card-title">Punto de venta</div>
+    <div class="punto-grid">
+      <button class="punto-btn active" id="pb-t1" onclick="selPunto('Tupuraya 1','pb-t1')">Tupuraya 1</button>
+      <button class="punto-btn" id="pb-sl" onclick="selPunto('San Luis','pb-sl')">San Luis</button>
+      <button class="punto-btn" id="pb-ev" onclick="selPunto('Evento','pb-ev')">Evento</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Datos de apertura</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Fondo inicial (Bs)</label>
+        <input class="form-input" type="number" id="fondo" placeholder="200" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Responsable</label>
+        <input class="form-input" type="text" id="responsable" placeholder="Nombre">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Observaciones (opcional)</label>
+      <input class="form-input" type="text" id="obs-ap" placeholder="Equipo OK, falta hielo...">
+    </div>
+    <button class="btn-primary" onclick="abrirCaja()">Abrir caja</button>
+  </div>
+  <div class="card" style="border-color:var(--gold-dim); background:var(--gold-bg)">
+    <div class="card-title" style="color:var(--gold-dim)">Cómo usar este sistema</div>
+    <div style="font-size:13px; color:var(--text2); line-height:1.7">
+      1. Abrí la caja antes de empezar el turno<br>
+      2. Registrá cada venta en tiempo real<br>
+      3. Anotá todos los egresos del día<br>
+      4. Al cerrar, contá el efectivo y cerrá caja<br>
+      5. Copiá el resumen y envialo por WhatsApp
+    </div>
+  </div>
+</div>
+
+<!-- VENTAS -->
+<div class="section" id="sec-ventas">
+  <div id="alerta-cerrada" class="alert alert-warn" style="display:none">
+    ⚠️ Primero abrí la caja en la pestaña de inicio
+  </div>
+  <div class="cat-scroll" id="cat-scroll"></div>
+  <div class="card">
+    <div class="card-title">Productos</div>
+    <div id="lista-productos"></div>
+  </div>
+  <div class="card" id="resumen-card">
+    <div class="card-title">Resumen de venta</div>
+    <div id="resumen-body"><div class="empty">Seleccioná productos arriba</div></div>
+    <hr class="divider">
+    <div class="card-title">Método de pago</div>
+    <div class="pay-grid">
+      <div class="pay-card">
+        <span class="pay-label">💵 Efectivo</span>
+        <input class="pay-input" type="number" id="p-ef" placeholder="0" inputmode="numeric" oninput="calcCambio()">
+      </div>
+      <div class="pay-card">
+        <span class="pay-label">📱 QR</span>
+        <input class="pay-input" type="number" id="p-qr" placeholder="0" inputmode="numeric" oninput="calcCambio()">
+      </div>
+      <div class="pay-card">
+        <span class="pay-label">💳 Tarjeta</span>
+        <input class="pay-input" type="number" id="p-tj" placeholder="0" inputmode="numeric" oninput="calcCambio()">
+      </div>
+    </div>
+    <div id="cambio-bar"></div>
+    <button class="btn-primary" style="margin-top:12px" onclick="registrarVenta()">Registrar venta</button>
+  </div>
+</div>
+
+<!-- EGRESOS -->
+<div class="section" id="sec-egresos">
+  <div class="card">
+    <div class="card-title">Nuevo egreso</div>
+    <div class="form-group">
+      <label class="form-label">Categoría</label>
+      <select class="form-input" id="eg-cat">
+        <option>Insumos / café</option>
+        <option>Leche y lácteos</option>
+        <option>Siropes y saborizantes</option>
+        <option>Vasos y descartables</option>
+        <option>Limpieza</option>
+        <option>Transporte</option>
+        <option>Sueldo / adelanto</option>
+        <option>Alquiler / espacio</option>
+        <option>Otro</option>
+      </select>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Monto (Bs)</label>
+        <input class="form-input" type="number" id="eg-monto" placeholder="0" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Método</label>
+        <select class="form-input" id="eg-metodo">
+          <option>Efectivo</option>
+          <option>QR / Transferencia</option>
+          <option>Tarjeta</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descripción</label>
+      <input class="form-input" type="text" id="eg-desc" placeholder="2kg café, proveedor X...">
+    </div>
+    <button class="btn-primary" onclick="addEgreso()">Registrar egreso</button>
+  </div>
+  <div class="card" id="eg-lista-card" style="display:none">
+    <div class="card-title">Egresos del día</div>
+    <div id="eg-lista"></div>
+    <div style="display:flex; justify-content:space-between; padding-top:12px; font-size:15px; font-weight:600; color:var(--red); border-top:1px solid var(--border); margin-top:4px;">
+      <span>Total egresos</span>
+      <span>Bs <span id="eg-total">0</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- CIERRE -->
+<div class="section" id="sec-cierre">
+  <div class="metrics" id="cierre-metrics">
+    <div class="metric"><div class="metric-label">VENTAS</div><div class="metric-value green" id="m-v">Bs 0</div></div>
+    <div class="metric"><div class="metric-label">EGRESOS</div><div class="metric-value red" id="m-e">Bs 0</div></div>
+    <div class="metric"><div class="metric-label">BALANCE</div><div class="metric-value gold" id="m-b">Bs 0</div></div>
+    <div class="metric"><div class="metric-label">VENTAS #</div><div class="metric-value blue" id="m-n">0</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Métodos de pago</div>
+    <div id="cierre-metodos"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Cuadre de efectivo</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Efectivo contado (Bs)</label>
+        <input class="form-input" type="number" id="ef-contado" placeholder="Lo que hay físicamente" inputmode="numeric" oninput="calcDif()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Efectivo esperado (Bs)</label>
+        <input class="form-input" type="number" id="ef-esperado" readonly style="opacity:0.5">
+      </div>
+    </div>
+    <div id="dif-bar"></div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Observaciones de cierre</label>
+      <input class="form-input" type="text" id="obs-cierre" placeholder="Sin novedad / faltante por...">
+    </div>
+    <button class="btn-primary" onclick="cerrarCaja()">Cerrar caja y copiar reporte</button>
+  </div>
+</div>
+
+<!-- HISTORIAL -->
+<div class="section" id="sec-historial">
+  <div class="metrics" style="margin-bottom:12px">
+    <div class="metric"><div class="metric-label">TOTAL HOY</div><div class="metric-value gold" id="h-total">Bs 0</div></div>
+    <div class="metric"><div class="metric-label">TRANSACCIONES</div><div class="metric-value blue" id="h-num">0</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Ventas registradas</div>
+    <div id="historial-body"><div class="empty">No hay ventas aún</div></div>
+  </div>
+  <div style="display:flex; gap:8px; margin-top:4px;">
+    <button class="btn-secondary" onclick="copiarResumen()" style="flex:1">📋 Copiar resumen</button>
+    <button class="btn-danger" onclick="limpiarDia()">🗑️ Limpiar día</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-apertura" onclick="showSec('apertura')">
+    <svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
+    Inicio
+  </button>
+  <button class="nav-btn" id="nav-ventas" onclick="showSec('ventas')">
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+    Vender
+  </button>
+  <button class="nav-btn" id="nav-egresos" onclick="showSec('egresos')">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
+    Egresos
+  </button>
+  <button class="nav-btn" id="nav-cierre" onclick="showSec('cierre')">
+    <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    Cierre
+  </button>
+  <button class="nav-btn" id="nav-historial" onclick="showSec('historial')">
+    <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    Historial
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MENU = [
+  {c:'Bebidas calientes',n:'Espresso',p:8},{c:'Bebidas calientes',n:'Espresso doble',p:10},
+  {c:'Bebidas calientes',n:'Macciato',p:10},{c:'Bebidas calientes',n:'Espresso cortado',p:10},
+  {c:'Bebidas calientes',n:'Capuccino S',p:12},{c:'Bebidas calientes',n:'Capuccino M',p:17},{c:'Bebidas calientes',n:'Capuccino L',p:20},
+  {c:'Bebidas calientes',n:'Americano S',p:12},{c:'Bebidas calientes',n:'Americano M',p:17},{c:'Bebidas calientes',n:'Americano L',p:20},
+  {c:'Bebidas calientes',n:'Mokaccino S',p:12},{c:'Bebidas calientes',n:'Mokaccino M',p:17},{c:'Bebidas calientes',n:'Mokaccino L',p:20},
+  {c:'Bebidas calientes',n:'Chocolate S',p:12},{c:'Bebidas calientes',n:'Chocolate M',p:17},{c:'Bebidas calientes',n:'Chocolate L',p:20},
+  {c:'Bebidas calientes',n:'Infusión S',p:6},{c:'Bebidas calientes',n:'Infusión M',p:10},{c:'Bebidas calientes',n:'Flat White',p:18},
+  {c:'Hot Latte',n:'Caramel Latte S',p:17},{c:'Hot Latte',n:'Caramel Latte L',p:20},
+  {c:'Hot Latte',n:'Vainilla Latte S',p:17},{c:'Hot Latte',n:'Vainilla Latte L',p:20},
+  {c:'Hot Latte',n:'Chai Latte S',p:17},{c:'Hot Latte',n:'Chai Latte L',p:20},
+  {c:'Hot Latte',n:'Menta Latte S',p:17},{c:'Hot Latte',n:'Menta Latte L',p:20},
+  {c:'Hot Latte',n:'Strawberry Latte S',p:17},{c:'Hot Latte',n:'Strawberry Latte L',p:20},
+  {c:'Hot Latte',n:'Wish Latte S',p:17},{c:'Hot Latte',n:'Wish Latte L',p:20},
+  {c:'Hot Latte',n:'Matcha Latte S',p:17},{c:'Hot Latte',n:'Matcha Latte L',p:20},
+  {c:'Iced Latte',n:'Clasico Iced S',p:12},{c:'Iced Latte',n:'Clasico Iced L',p:15},
+  {c:'Iced Latte',n:'Vainilla Iced S',p:12},{c:'Iced Latte',n:'Vainilla Iced L',p:15},
+  {c:'Iced Latte',n:'Strawberry Iced S',p:12},{c:'Iced Latte',n:'Strawberry Iced L',p:15},
+  {c:'Iced Latte',n:'Moka Iced S',p:12},{c:'Iced Latte',n:'Moka Iced L',p:15},
+  {c:'Iced Latte',n:'Menta Iced S',p:12},{c:'Iced Latte',n:'Menta Iced L',p:15},
+  {c:'Iced Latte',n:'Chai Iced S',p:12},{c:'Iced Latte',n:'Chai Iced L',p:15},
+  {c:'Iced Latte',n:'Ice Matcha S',p:12},{c:'Iced Latte',n:'Ice Matcha L',p:15},
+  {c:'Iced Latte',n:'Ice Orange Coffee S',p:12},{c:'Iced Latte',n:'Ice Orange Coffee L',p:15},
+  {c:'Iced Latte',n:'Ice Tea S',p:12},{c:'Iced Latte',n:'Ice Tea L',p:15},
+  {c:'Frappe',n:'Frappuccino Clasico',p:15},{c:'Frappe',n:'Frappe Chocolate',p:15},
+  {c:'Frappe',n:'Frappe Vainilla',p:15},{c:'Frappe',n:'Frappe Frutilla',p:15},
+  {c:'Frappe',n:'Frappe Mora',p:15},{c:'Frappe',n:'Frappe Oreo',p:15},
+  {c:'Frappe',n:'Frappe Coco',p:15},{c:'Frappe',n:'Frappe Matcha',p:16},
+  {c:'Frappe',n:'Frappe Chai',p:16},{c:'Frappe',n:'Frappe Menta',p:16},
+  {c:'Frappe',n:'Frappe Caramelo',p:16},
+  {c:'Extras',n:'Extra: Crema',p:5},{c:'Extras',n:'Extra: Espresso',p:5},
+  {c:'Top Series',n:'Jugo Frutos Rojos',p:10},{c:'Top Series',n:'Jugo Copoazu',p:10},
+  {c:'Top Series',n:'Espresso Tonic',p:12},{c:'Top Series',n:'Green Apple Tonic',p:12},{c:'Top Series',n:'Americano Frío',p:12},
+  {c:'Comida',n:'Salchipapas',p:20},{c:'Comida',n:'Nuggets',p:20},{c:'Comida',n:'Hamburguesa',p:25},
+  {c:'Comida',n:'Milanesa Napolitana',p:28},{c:'Comida',n:'Panini Napolitano',p:22},
+  {c:'Comida',n:'Panini BBQ',p:22},{c:'Comida',n:'Panini Mostaza',p:22},
+];
+const CATS = ['Todos',...[...new Set(MENU.map(p=>p.c))]];
+
+const STORAGE_KEY = '1111_caja_estado';
+
+function guardarEstado() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch(e) {}
+}
+
+function cargarEstado() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    const hoy = new Date().toDateString();
+    if (saved._fecha !== hoy) {
+      localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    Object.assign(st, saved);
+  } catch(e) {}
+}
+
+let st = {
+  punto:'Tupuraya 1', abierto:false, fondo:0, responsable:'',
+  cantidades:{}, ventas:[], egresos:[], catActiva:'Todos', _fecha: new Date().toDateString()
+};
+
+function toast(msg, error=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show' + (error?' error':'');
+  setTimeout(()=>t.className='toast', 2200);
+}
+
+function showSec(id) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  document.getElementById('nav-'+id).classList.add('active');
+  if(id==='ventas') {
+    document.getElementById('alerta-cerrada').style.display = st.abierto?'none':'block';
+    renderCats(); renderProds();
+  }
+  if(id==='cierre') actualizarCierre();
+  if(id==='historial') actualizarHistorial();
+}
+
+function selPunto(p, btnId) {
+  st.punto = p;
+  document.querySelectorAll('.punto-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(btnId).classList.add('active');
+}
+
+function abrirCaja() {
+  const f = parseFloat(document.getElementById('fondo').value)||0;
+  const r = document.getElementById('responsable').value.trim();
+  if(!r) { toast('Ingresá el nombre del responsable', true); return; }
+  st.fondo=f; st.responsable=r; st.abierto=true;
+  st._fecha = new Date().toDateString();
+  guardarEstado();
+  document.getElementById('status-pill').textContent='ABIERTA';
+  document.getElementById('status-pill').className='status-pill';
+  document.getElementById('header-punto').textContent=st.punto;
+  document.getElementById('header-resp').textContent=r;
+  document.getElementById('header-fecha').textContent=new Date().toLocaleDateString('es-BO',{weekday:'short',day:'numeric',month:'short'});
+  toast('✓ Caja abierta — '+st.punto);
+}
+
+function renderCats() {
+  const sc = document.getElementById('cat-scroll');
+  sc.innerHTML = CATS.map(c=>`<button class="cat-chip${c===st.catActiva?' active':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+}
+
+function setCat(c) { st.catActiva=c; renderCats(); renderProds(); }
+
+function renderProds() {
+  const prods = st.catActiva==='Todos' ? MENU : MENU.filter(p=>p.c===st.catActiva);
+  document.getElementById('lista-productos').innerHTML = prods.map(p=>{
+    const q = st.cantidades[p.n]||0;
+    return `<div class="product-row">
+      <div class="product-name">${p.n}</div>
+      <div class="product-price">Bs${p.p}</div>
+      <div class="qty-control">
+        <button class="qty-btn" onclick="chQty('${p.n}',-1)">−</button>
+        <div class="qty-num">${q}</div>
+        <button class="qty-btn" onclick="chQty('${p.n}',1)">+</button>
+      </div>
+      <div class="product-subtotal">${q>0?'Bs'+(q*p.p):''}</div>
+    </div>`;
+  }).join('');
+  actualizarResumen();
+}
+
+function chQty(n, d) {
+  const a = st.cantidades[n]||0;
+  const nv = Math.max(0,a+d);
+  if(nv===0) delete st.cantidades[n]; else st.cantidades[n]=nv;
+  renderProds();
+}
+
+function calcTotal() {
+  return Object.entries(st.cantidades).reduce((s,[n,q])=>{
+    const p=MENU.find(x=>x.n===n); return s+(p?p.p*q:0);
+  },0);
+}
+
+function actualizarResumen() {
+  const items = Object.entries(st.cantidades).filter(([,v])=>v>0);
+  const body = document.getElementById('resumen-body');
+  if(!items.length){body.innerHTML='<div class="empty">Seleccioná productos arriba</div>';return;}
+  let total=0, html='';
+  items.forEach(([n,q])=>{
+    const p=MENU.find(x=>x.n===n); const sub=p.p*q; total+=sub;
+    html+=`<div class="order-line"><span>${q}× ${n}</span><span>Bs ${sub}</span></div>`;
+  });
+  html+=`<div class="order-total"><span>Total</span><span>Bs ${total}</span></div>`;
+  body.innerHTML=html;
+}
+
+function calcCambio() {
+  const ef=parseFloat(document.getElementById('p-ef').value)||0;
+  const qr=parseFloat(document.getElementById('p-qr').value)||0;
+  const tj=parseFloat(document.getElementById('p-tj').value)||0;
+  const total=calcTotal(); const pagado=ef+qr+tj; const cb=pagado-total;
+  const bar=document.getElementById('cambio-bar');
+  if(!total){bar.innerHTML='';return;}
+  if(cb>0) bar.innerHTML=`<div class="change-bar sobra">Cambio a devolver: Bs ${cb}</div>`;
+  else if(cb<0) bar.innerHTML=`<div class="change-bar falta">Falta pagar: Bs ${Math.abs(cb)}</div>`;
+  else bar.innerHTML=`<div class="change-bar ok">✓ Pago exacto</div>`;
+}
+
+function registrarVenta() {
+  if(!st.abierto){toast('Abrí la caja primero',true);return;}
+  const items=Object.entries(st.cantidades).filter(([,v])=>v>0);
+  if(!items.length){toast('Seleccioná al menos un producto',true);return;}
+  const ef=parseFloat(document.getElementById('p-ef').value)||0;
+  const qr=parseFloat(document.getElementById('p-qr').value)||0;
+  const tj=parseFloat(document.getElementById('p-tj').value)||0;
+  const total=calcTotal();
+  if(ef+qr+tj<total){toast('El pago no cubre el total (Bs '+total+')',true);return;}
+  st.ventas.push({
+    id:st.ventas.length+1,
+    hora:new Date().toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'}),
+    punto:st.punto, items:{...st.cantidades}, total, ef, qr, tj
+  });
+  st.cantidades={};
+  guardarEstado();
+  document.getElementById('p-ef').value='';
+  document.getElementById('p-qr').value='';
+  document.getElementById('p-tj').value='';
+  document.getElementById('cambio-bar').innerHTML='';
+  renderProds();
+  toast('✓ Venta registrada — Bs '+total);
+}
+
+function addEgreso() {
+  const m=parseFloat(document.getElementById('eg-monto').value)||0;
+  if(!m){toast('Ingresá un monto',true);return;}
+  st.egresos.push({
+    id:st.egresos.length+1,
+    hora:new Date().toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'}),
+    cat:document.getElementById('eg-cat').value,
+    desc:document.getElementById('eg-desc').value,
+    monto:m, metodo:document.getElementById('eg-metodo').value
+  });
+  document.getElementById('eg-monto').value='';
+  document.getElementById('eg-desc').value='';
+  guardarEstado();
+  renderEgresos(); toast('✓ Egreso registrado');
+}
+
+function renderEgresos() {
+  const card=document.getElementById('eg-lista-card');
+  const lista=document.getElementById('eg-lista');
+  if(!st.egresos.length){card.style.display='none';return;}
+  card.style.display='block';
+  lista.innerHTML=st.egresos.map(e=>{
+    const bc=e.metodo==='Efectivo'?'badge-ef':e.metodo.includes('QR')?'badge-qr':'badge-tj';
+    return `<div class="egreso-item">
+      <div><div class="egreso-cat">${e.cat}</div>${e.desc?`<div class="egreso-desc">${e.desc}</div>`:''}</div>
+      <div style="text-align:right"><div style="font-size:15px;font-weight:700;color:var(--red)">Bs ${e.monto}</div><span class="badge ${bc}">${e.metodo}</span></div>
+    </div>`;
+  }).join('');
+  document.getElementById('eg-total').textContent=st.egresos.reduce((s,e)=>s+e.monto,0);
+}
+
+function actualizarCierre() {
+  const tv=st.ventas.reduce((s,v)=>s+v.total,0);
+  const te=st.egresos.reduce((s,e)=>s+e.monto,0);
+  const bal=tv-te;
+  document.getElementById('m-v').textContent='Bs '+tv;
+  document.getElementById('m-e').textContent='Bs '+te;
+  const mb=document.getElementById('m-b');
+  mb.textContent='Bs '+bal;
+  mb.className='metric-value '+(bal>=0?'gold':'red');
+  document.getElementById('m-n').textContent=st.ventas.length;
+  const totEf=st.ventas.reduce((s,v)=>s+v.ef,0);
+  const totQr=st.ventas.reduce((s,v)=>s+v.qr,0);
+  const totTj=st.ventas.reduce((s,v)=>s+v.tj,0);
+  document.getElementById('cierre-metodos').innerHTML=`
+    <div class="cierre-row"><span>💵 Efectivo</span><span style="color:var(--green)">Bs ${totEf}</span></div>
+    <div class="cierre-row"><span>📱 QR</span><span style="color:var(--blue)">Bs ${totQr}</span></div>
+    <div class="cierre-row"><span>💳 Tarjeta</span><span style="color:var(--amber)">Bs ${totTj}</span></div>
+    <div class="cierre-total"><span>Total cobrado</span><span style="color:var(--gold)">Bs ${tv}</span></div>`;
+  const egEf=st.egresos.filter(e=>e.metodo==='Efectivo').reduce((s,e)=>s+e.monto,0);
+  const efEsp=st.fondo+totEf-egEf;
+  document.getElementById('ef-esperado').value=efEsp;
+}
+
+function calcDif() {
+  const c=parseFloat(document.getElementById('ef-contado').value)||0;
+  const e=parseFloat(document.getElementById('ef-esperado').value)||0;
+  const d=c-e; const bar=document.getElementById('dif-bar');
+  if(d===0) bar.innerHTML='<div class="change-bar ok" style="margin-top:10px">✓ Caja cuadrada exactamente</div>';
+  else if(d>0) bar.innerHTML=`<div class="change-bar sobra" style="margin-top:10px">Sobra Bs ${d} — verificar</div>`;
+  else bar.innerHTML=`<div class="change-bar falta" style="margin-top:10px">⚠️ Falta Bs ${Math.abs(d)} en caja</div>`;
+}
+
+function cerrarCaja() {
+  const tv=st.ventas.reduce((s,v)=>s+v.total,0);
+  const te=st.egresos.reduce((s,e)=>s+e.monto,0);
+  const contado=document.getElementById('ef-contado').value||'—';
+  const esperado=document.getElementById('ef-esperado').value||'—';
+  const dif=(parseFloat(contado)||0)-(parseFloat(esperado)||0);
+  const obs=document.getElementById('obs-cierre').value||'Ninguna';
+  const totEf=st.ventas.reduce((s,v)=>s+v.ef,0);
+  const totQr=st.ventas.reduce((s,v)=>s+v.qr,0);
+  const totTj=st.ventas.reduce((s,v)=>s+v.tj,0);
+  const txt=`📋 CIERRE DE CAJA — 11:11 Specialty Coffee
+📍 Punto: ${st.punto}
+📅 Fecha: ${new Date().toLocaleDateString('es-BO')}
+👤 Responsable: ${st.responsable}
+
+💰 VENTAS: Bs ${tv} (${st.ventas.length} transacciones)
+  💵 Efectivo: Bs ${totEf}
+  📱 QR: Bs ${totQr}
+  💳 Tarjeta: Bs ${totTj}
+
+📤 EGRESOS: Bs ${te}
+✅ BALANCE NETO: Bs ${tv-te}
+
+🔍 Cuadre de caja:
+  Efectivo esperado: Bs ${esperado}
+  Efectivo contado: Bs ${contado}
+  Diferencia: Bs ${dif}
+
+📝 Obs: ${obs}`;
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('✓ Reporte copiado al portapapeles'));
+  else toast('Cerrá caja, copiá el resumen manualmente');
+}
+
+function actualizarHistorial() {
+  const tv=st.ventas.reduce((s,v)=>s+v.total,0);
+  document.getElementById('h-total').textContent='Bs '+tv;
+  document.getElementById('h-num').textContent=st.ventas.length;
+  const body=document.getElementById('historial-body');
+  if(!st.ventas.length){body.innerHTML='<div class="empty">No hay ventas aún</div>';return;}
+  body.innerHTML=[...st.ventas].reverse().map(v=>{
+    const items=Object.entries(v.items).map(([n,q])=>q+'× '+n).join(', ');
+    let badges='';
+    if(v.ef>0)badges+=`<span class="badge badge-ef">Ef Bs${v.ef}</span> `;
+    if(v.qr>0)badges+=`<span class="badge badge-qr">QR Bs${v.qr}</span> `;
+    if(v.tj>0)badges+=`<span class="badge badge-tj">Tj Bs${v.tj}</span>`;
+    return `<div class="hist-item">
+      <div class="hist-header">
+        <span class="hist-hora">${v.hora} · #${v.id}</span>
+        <span class="hist-total">Bs ${v.total}</span>
+      </div>
+      <div class="hist-items">${items}</div>
+      <div class="hist-badges">${badges}</div>
+    </div>`;
+  }).join('');
+}
+
+function copiarResumen() {
+  const tv=st.ventas.reduce((s,v)=>s+v.total,0);
+  const te=st.egresos.reduce((s,e)=>s+e.monto,0);
+  const totEf=st.ventas.reduce((s,v)=>s+v.ef,0);
+  const totQr=st.ventas.reduce((s,v)=>s+v.qr,0);
+  const totTj=st.ventas.reduce((s,v)=>s+v.tj,0);
+  const detalle=st.ventas.map(v=>`  [${v.hora}] Bs ${v.total} — ${Object.entries(v.items).map(([n,q])=>q+'×'+n).join(', ')}`).join('\n');
+  const txt=`📋 RESUMEN 11:11 — ${st.punto}
+📅 ${new Date().toLocaleDateString('es-BO')} | 👤 ${st.responsable||'—'}
+
+Ventas: Bs ${tv} (${st.ventas.length} transacciones)
+  💵 Ef: Bs ${totEf} | 📱 QR: Bs ${totQr} | 💳 Tj: Bs ${totTj}
+Egresos: Bs ${te}
+Balance: Bs ${tv-te}
+
+Detalle:
+${detalle}`;
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('✓ Resumen copiado'));
+}
+
+function limpiarDia() {
+  if(!confirm('¿Limpiar todas las ventas y egresos del día?')) return;
+  st.ventas=[]; st.egresos=[]; st.abierto=false; st.cantidades={};
+  st.fondo=0; st.responsable='';
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById('status-pill').textContent='SIN ABRIR';
+  document.getElementById('status-pill').className='status-pill closed';
+  document.getElementById('header-punto').textContent='—';
+  document.getElementById('header-resp').textContent='—';
+  actualizarHistorial(); toast('Día limpiado');
+}
+
+function restaurarUI() {
+  if (!st.abierto) return;
+  document.getElementById('status-pill').textContent='ABIERTA';
+  document.getElementById('status-pill').className='status-pill';
+  document.getElementById('header-punto').textContent=st.punto;
+  document.getElementById('header-resp').textContent=st.responsable;
+  document.getElementById('header-fecha').textContent=new Date().toLocaleDateString('es-BO',{weekday:'short',day:'numeric',month:'short'});
+  const map={'Tupuraya 1':'pb-t1','San Luis':'pb-sl','Evento':'pb-ev'};
+  document.querySelectorAll('.punto-btn').forEach(b=>b.classList.remove('active'));
+  if(map[st.punto]) document.getElementById(map[st.punto]).classList.add('active');
+}
+
+cargarEstado();
+restaurarUI();
+document.getElementById('header-fecha').textContent = new Date().toLocaleDateString('es-BO',{weekday:'short',day:'numeric',month:'short'});
+</script>
+</body>
+</html>
